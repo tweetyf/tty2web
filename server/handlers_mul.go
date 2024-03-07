@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/url"
 	"sync/atomic"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/gorilla/websocket"
@@ -141,21 +142,39 @@ func (server *Server) processWSConnMUL(conn *websocket.Conn) error {
 			return err
 		}
 		g_ttys[sID] = tty
-		tty.Run()
+		go tty.Run()
+		go server.maintainWebsockets(sID, tty, &slave)
 		err = tty.JoinMasterConn(cID, &wsWrapper{conn})
 	}
 
-	// Check connection number in this tty console,
-	if tty.WsConnCount() == 0 {
-		// remove empty console
-		// close slave as well
-
-		delete(g_ttys, sID)
-	}
 	return err
 }
 
 var g_ttys map[uuid.UUID]*webtty.WebTTYMUL = map[uuid.UUID]*webtty.WebTTYMUL{}
+
+func (server *Server) maintainWebsockets(sID uuid.UUID, tty *webtty.WebTTYMUL, slave *Slave) {
+	ticker := time.NewTicker(500 * time.Millisecond)
+	done := make(chan bool)
+	defer ticker.Stop()
+
+	for {
+		select {
+		case <-done:
+			return
+		case <-ticker.C:
+			// Check connection number in this tty console,
+			if tty.WsConnCount() == 0 {
+				// remove empty console
+				(*slave).Close()
+				// close slave as well
+				done <- true
+				delete(g_ttys, sID)
+			}
+
+		}
+	}
+
+}
 
 func (server *Server) newWebTTY(cID uuid.UUID, slave Slave) (*webtty.WebTTYMUL, error) {
 

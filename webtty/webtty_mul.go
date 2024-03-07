@@ -28,7 +28,6 @@ type WebTTYMUL struct {
 	masterPrefs []byte
 
 	bufferSize int
-	errChan    chan error
 	writeMutex sync.Mutex
 }
 
@@ -51,7 +50,6 @@ func NewWebTTYMUL(slave Slave, options ...OptionMUL) (*WebTTYMUL, error) {
 		option(wt)
 	}
 	wt.masterConns = map[uuid.UUID]*Master{}
-	wt.errChan = make(chan error)
 	return wt, nil
 }
 
@@ -105,10 +103,11 @@ func (wt *WebTTYMUL) GetSlave() *Slave {
 // responsibility.
 // If the connection to one end gets closed, returns ErrSlaveClosed or ErrMasterClosed.
 func (wt *WebTTYMUL) Run() {
+	errs := make(chan error)
 
 	// Run slave(CMD)
 	go func() {
-		wt.errChan <- func() error {
+		errs <- func() error {
 			buffer := make([]byte, wt.bufferSize)
 			for {
 				n, err := wt.slave.Read(buffer)
@@ -123,10 +122,9 @@ func (wt *WebTTYMUL) Run() {
 				}
 			}
 		}()
-		err := <-wt.errChan
-		log.Printf("tty get slave error:%v", err)
 	}()
-
+	err := <-errs
+	log.Printf("tty get slave error:%v", err)
 }
 
 func (wt *WebTTYMUL) sendInitializeMessage() error {
