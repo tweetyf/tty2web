@@ -7,13 +7,13 @@
         "terser-webpack-plugin": "^5.3.6",
         "ts-loader": "^9.4.2",
         "typescript": "^3.7.3",
-        "webpack": "^5.76.0",
+        "webpack": "^5.105.2",
         "webpack-cli": "^4.9.1"
     },
     "dependencies": {
-        "@babel/plugin-transform-runtime": "^7.23.3",
+        "@babel/plugin-transform-runtime": "^7.28.5",
         "@babel/polyfill": "^7.12.1",
-        "@babel/runtime": "^7.23.2",
+        "@babel/runtime": "^7.28.6",
         "libapps": "github:yudai/libapps#release-hterm-1.70",
         "xterm": "^5.2.0",
         "xterm-addon-fit": "^0.8.0",
